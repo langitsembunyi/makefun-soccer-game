@@ -171,6 +171,15 @@
         p.ty = carrier.y + carrier.vy * 0.12;
         p.sprint = dist(p.x, p.y, carrier.x, carrier.y) > 40;
         p.pressing = true;
+        // About to be beaten by a sprinting carrier: slide in front of
+        // him, rarely and on a long cooldown — mistime it and it is a foul.
+        var defDir = C.TEAMS[p.team].dir;
+        var goalSide = (p.x - carrier.x) * defDir < 0;
+        var carrierSpeed = -carrier.vx * defDir; // toward this defender's goal
+        var gap = dist(p.x, p.y, carrier.x, carrier.y);
+        if (goalSide && carrierSpeed > 60 && gap > 48 && gap < 100 && p.slideCd <= 0 && p.slideT <= 0) {
+          if (L.slideTackle(state, p)) p.slideCd = 2.6;
+        }
       } else if (rank === 1) {
         var ogx = L.ownGoalX(p.team);
         p.tx = (carrier.x + ogx) / 2;

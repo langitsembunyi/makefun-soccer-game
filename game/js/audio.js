@@ -133,6 +133,8 @@
     else if (type === 'goal') goalRoar();
     else if (type === 'save') kick(0.5);
     else if (type === 'tackle') kick(0.25);
+    else if (type === 'slide') kick(0.12);
+    else if (type === 'foul') whistle(1);
   }
 
   function toggleMute() {

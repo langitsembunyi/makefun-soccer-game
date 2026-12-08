@@ -9,20 +9,28 @@ An entry for the [make.fun soccer game bounty](https://make.fun/bounty/best-socc
 FLOODLIGHT FIVE is a 5v5 arcade soccer game played under the lights at a
 small harbour ground. You lead Harbour City (blue) against Ember United
 (red) over two halves: dribble, pass, split the defence with through-balls,
-sprint, tackle, and shoot with a charged shot. The match keeps a real
-scoreboard and clock, a running match log, a mini radar, throw-ins,
-corners, goal kicks, goalkeepers who dive at full stretch, and a full-time
-result with scorers, match stats, and a man of the match.
+sprint, press, slide-tackle, and shoot with a charged shot that climbs as
+it flies. A mistimed slide through the man concedes a free kick, complete
+with a two-man wall. The match keeps a real scoreboard and clock, a
+running match log, a mini radar, throw-ins, corners, goal kicks,
+goalkeepers who dive at full stretch, and a full-time result with scorers,
+stat bars, and a man of the match.
 
 ## How to play
 
 - Move: WASD or arrow keys (you always control the Harbour player nearest
   the ball; the ring marks him)
 - Sprint: hold Shift (watch the stamina bar)
-- Pass: X — plays the ball to the best-placed teammate
+- Pass: X — plays the ball to the best-placed teammate (the dotted aim
+  line shows where the pass is going while you shape the move)
 - Through-ball: C — splits the defence, playing the furthest teammate into
   space ahead of him
-- Shoot: Space — tap for a quick shot, hold to charge power, release to fire
+- Shoot: Space — tap for a quick shot, hold to charge power (the power arc
+  fills around your man), release to fire
+- Slide tackle: V — a committed lunge at the carrier. Boot to ball first
+  wins it clean; body to man first is a foul and a free kick. It costs
+  stamina and leaves you grounded for a beat, so time it. Ember's
+  defenders slide too when a sprinting carrier is about to beat them
 - Pause: P or Esc · Mute: M · Rematch: Enter on the full-time screen
 
 Pick Rookie, Pro, or Legend on the title screen. The game runs offline in

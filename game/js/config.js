@@ -9,8 +9,8 @@
     PITCH: { x: 70, y: 100, w: 1140, h: 596 },
     GOAL_H: 132,
     GOAL_DEPTH: 20,
-    PLAYER_R: 11,
-    BALL_R: 7,
+    PLAYER_R: 15,
+    BALL_R: 9,
     POST_R: 4,
 
     HALF_SECONDS: 90,
@@ -24,32 +24,39 @@
     SHOT_MIN: 540,
     SHOT_MAX: 900,
     CHARGE_SECONDS: 0.7,
-    PICKUP_R: 17,
+    PICKUP_R: 20,
     PICKUP_MAX_SPEED: 470,
     GK_CATCH_SPEED: 660,
-    TACKLE_R: 25,
+    SLIDE_REACH: 22,     // boot-to-ball distance that wins a slide tackle
+    SLIDE_MAN_R: 24,     // body contact distance that makes it a foul
+    SLIDE_SPEED: 350,
+    SLIDE_TIME: 0.38,
+    SLIDE_RECOVERY: 0.65, // grounded seconds after the slide ends
+    SLIDE_STAMINA: 0.18,
+    SLIDE_COOLDOWN: 1.25,
+    TACKLE_R: 30,
 
     TEAMS: [
       {
         id: 'home', name: 'HARBOUR', full: 'Harbour City', dir: 1,
-        shirt: '#2f7fe0', shirtDark: '#1f5fae', shorts: '#f4f6f8', gkShirt: '#f2c531',
+        shirt: '#2f7fe0', shirtDark: '#1f5fae', shorts: '#f4f6f8', gkShirt: '#f2c531', sash: '#ffffff',
         players: [
-          { role: 'GK', name: 'S. Ivers', num: 1 },
-          { role: 'DF', name: 'R. Costa', num: 4 },
-          { role: 'DF', name: 'M. Venn', num: 5 },
-          { role: 'MF', name: 'J. Marek', num: 8 },
-          { role: 'FW', name: 'T. Alda', num: 9 }
+          { role: 'GK', name: 'S. Ivers', num: 1 , skin: '#e8b48c', hair: '#3a2a1c' },
+          { role: 'DF', name: 'R. Costa', num: 4 , skin: '#8a5a3b', hair: '#14100c' },
+          { role: 'DF', name: 'M. Venn', num: 5 , skin: '#f0c8a0', hair: '#6b4a26' },
+          { role: 'MF', name: 'J. Marek', num: 8 , skin: '#c98a5e', hair: '#241a12' },
+          { role: 'FW', name: 'T. Alda', num: 9 , skin: '#a06a42', hair: '#100c08' }
         ]
       },
       {
         id: 'away', name: 'EMBER', full: 'Ember United', dir: -1,
-        shirt: '#e0453a', shirtDark: '#b02f26', shorts: '#23262b', gkShirt: '#39c26d',
+        shirt: '#e0453a', shirtDark: '#b02f26', shorts: '#23262b', gkShirt: '#39c26d', sash: '#ffd76d',
         players: [
-          { role: 'GK', name: 'F. Lindt', num: 1 },
-          { role: 'DF', name: 'D. Kova', num: 3 },
-          { role: 'DF', name: 'L. Brandt', num: 6 },
-          { role: 'MF', name: 'P. Sarr', num: 10 },
-          { role: 'FW', name: 'N. Okafor', num: 11 }
+          { role: 'GK', name: 'F. Lindt', num: 1 , skin: '#f0c8a0', hair: '#8a6a3a' },
+          { role: 'DF', name: 'D. Kova', num: 3 , skin: '#6e4526', hair: '#0e0a06' },
+          { role: 'DF', name: 'L. Brandt', num: 6 , skin: '#e8b48c', hair: '#4a3220' },
+          { role: 'MF', name: 'P. Sarr', num: 10 , skin: '#54331d', hair: '#0c0805' },
+          { role: 'FW', name: 'N. Okafor', num: 11 , skin: '#7a4a2c', hair: '#120d08' }
         ]
       }
     ],

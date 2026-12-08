@@ -83,71 +83,162 @@
     for (var i = 0; i < ticks; i++) L.step(state, {}, STEP);
   }
 
-  function stageKickoff() {
-    L.startMatch(state);
-    settle(24);
+  function pin(state, index, x, y, vx, vy, stride) {
+    var p = state.players[index];
+    p.x = x; p.y = y; p.tx = x; p.ty = y;
+    p.vx = vx; p.vy = vy;
+    if (vx || vy) p.face = Math.atan2(vy, vx);
+    if (stride !== undefined) p.stride = stride;
   }
 
   function stageMatch() {
-    // Cover frame: a late Harbour attack, the shot already flying toward
-    // the top corner and the Ember keeper at full stretch.
+    // Cover frame: 89th minute, 2-2. Alda sprints through midfield-right
+    // with the ball, Marek races into the top channel for the pass, Kova
+    // slides in, and Lindt rushes out to close the angle.
     L.startMatch(state);
     state.phase = 'play';
     state.banner = { title: '', sub: '', t: 0, dur: 0 };
-    state.score = [2, 1];
-    state.clock = 168.4; // 84:12 on the match clock
+    state.score = [2, 2];
+    state.clock = 178.6; // 89:18 on the match clock
     state.half = 2;
-    state.stats.shots = [9, 6];
-    state.stats.poss = [88.4, 79.6];
+    state.stats.shots = [11, 9];
+    state.stats.poss = [93.6, 85.0];
     state.scorers = [
       { team: 0, name: 'J. Marek', clock: '22:41' },
       { team: 1, name: 'N. Okafor', clock: '30:47' },
-      { team: 0, name: 'T. Alda', clock: '78:41' }
+      { team: 0, name: 'T. Alda', clock: '71:58' },
+      { team: 1, name: 'P. Sarr', clock: '85:12' }
     ];
     state.log = [
-      { t: '78:41', text: 'GOAL — T. Alda (Harbour) 2-1' },
-      { t: '81:05', text: 'Save — F. Lindt' },
-      { t: '83:37', text: 'Shot blocked — D. Kova' }
+      { t: '85:12', text: 'GOAL — P. Sarr (Ember) 2-2' },
+      { t: '87:40', text: 'Save — S. Ivers' },
+      { t: '88:52', text: 'Through ball — J. Marek finds T. Alda' }
     ];
-    place(state, 0, 92, 398, 0);            // Ivers, Harbour GK
-    place(state, 1, 330, 300, 0.4);         // Costa
-    place(state, 2, 350, 500, -0.4);        // Venn
-    place(state, 3, 930, 380, 0.1);         // Marek arriving late
-    place(state, 4, 1015, 452, -0.18);      // Alda, just struck it
-    place(state, 5, 1168, 420, Math.PI);    // Lindt, Ember GK
-    place(state, 6, 1040, 372, 2.8);        // Kova lunging across
-    place(state, 7, 1085, 500, -2.7);       // Brandt recovering
-    place(state, 8, 760, 470, 0.4);         // Sarr
-    place(state, 9, 540, 330, 0.8);         // Okafor
-    state.players[4].stamina = 0.58;
-    state.players[6].stamina = 0.64;
-    state.players[3].stamina = 0.72;
-    state.players[7].stamina = 0.81;
-    state.players[8].stamina = 0.77;
-    state.ball.owner = -1;
+    place(state, 0, 95, 398, 0);            // Ivers, Harbour GK
+    place(state, 1, 310, 255, 0.4);         // Costa holding the left
+    place(state, 2, 390, 545, -0.4);        // Venn
+    place(state, 3, 985, 238, -0.1);        // Marek sprinting into the top channel
+    place(state, 4, 815, 438, 0.05);        // Alda, the carrier, midfield-right
+    place(state, 5, 1095, 392, Math.PI);    // Lindt rushing out
+    place(state, 6, 888, 492, 2.6);         // Kova sliding in
+    place(state, 7, 1030, 555, -2.7);       // Brandt recovering
+    place(state, 8, 700, 305, 0.5);         // Sarr chasing back
+    place(state, 9, 520, 515, 0.9);         // Okafor
+    state.players[4].stamina = 0.55;
+    state.players[3].stamina = 0.62;
+    state.players[6].stamina = 0.5;
+    state.players[5].stamina = 0.8;
+    state.players[7].stamina = 0.7;
+    state.players[8].stamina = 0.66;
+    state.players[9].stamina = 0.74;
+    state.ball.owner = 4;
     state.ball.lastTouch = 0;
-    state.ball.lastKicker = 4;
-    state.ball.intended = -1;
-    state.ball.shot = true;
-    state.ball.x = 1085; state.ball.y = 433;
-    state.ball.vx = 680; state.ball.vy = -300;
+    state.ball.lastKicker = 3;
+    state.ball.intended = 3; // the pass Alda is shaping, drawn as an aim line
+    state.ball.shot = false;
+    state.ball.through = false;
     state.controlled = 4;
     state.charging = false;
     state.charge = 0;
     settle(2);
-    // Re-pin the frozen instant: ball in flight, keeper diving, legs running.
-    state.ball.x = 1085; state.ball.y = 433;
-    state.ball.vx = 680; state.ball.vy = -300;
-    state.ball.shot = true;
+    // Re-pin the frozen instant: full sprint strides, slide mid-lunge.
+    pin(state, 4, 815, 438, 228, 12, 1.1);
+    state.players[4].sprint = true;
+    pin(state, 3, 985, 238, 215, -34, 2.2);
+    state.players[3].sprint = true;
+    pin(state, 6, 888, 492, -190, -120, 0.4);
+    var kova = state.players[6];
+    kova.slideT = 0.22;
+    kova.slideCd = 1.1;
+    kova.slideX = -0.85;
+    kova.slideY = -0.53;
+    kova.face = Math.atan2(kova.slideY, kova.slideX);
+    pin(state, 5, 1095, 392, -165, -18, 0);
+    state.players[5].sprint = true;
+    pin(state, 8, 700, 305, 130, 55, 3.0);
+    pin(state, 7, 1030, 555, -105, -70, 1.7);
+    pin(state, 1, 310, 255, 40, 18, 0.8);
+    pin(state, 2, 390, 545, 55, -22, 2.6);
+    pin(state, 9, 520, 515, -70, -40, 1.4);
+    state.ball.owner = 4;
+    state.ball.intended = 3;
+    state.ball.x = 815 + 26;
+    state.ball.y = 438 + 3;
+    state.ball.vx = 228;
+    state.ball.vy = 12;
+    state.ball.spin = 2.1;
+    state.controlled = 4;
+  }
+
+  function stageBuildup() {
+    // Possession build-up: Marek's through-ball is already in flight to
+    // the lead point, Alda runs onto it, Sarr presses the passer.
+    L.startMatch(state);
+    state.phase = 'play';
+    state.banner = { title: '', sub: '', t: 0, dur: 0 };
+    state.score = [1, 1];
+    state.clock = 127.4; // 63:42
+    state.half = 2;
+    state.stats.shots = [7, 6];
+    state.stats.poss = [71.5, 55.9];
+    state.scorers = [
+      { team: 0, name: 'J. Marek', clock: '22:41' },
+      { team: 1, name: 'N. Okafor', clock: '30:47' }
+    ];
+    state.log = [
+      { t: '58:20', text: 'Corner — Harbour' },
+      { t: '61:47', text: 'Save — F. Lindt' },
+      { t: '63:38', text: 'Through ball — J. Marek finds T. Alda' }
+    ];
+    place(state, 0, 95, 398, 0);
+    place(state, 1, 300, 250, 0.3);
+    place(state, 2, 320, 545, -0.3);
+    place(state, 3, 620, 440, -0.15);       // Marek, just played it
+    place(state, 4, 855, 322, -0.2);        // Alda running onto it
+    place(state, 5, 1168, 398, Math.PI);
+    place(state, 6, 975, 300, 2.8);         // Kova stepping up
+    place(state, 7, 1005, 500, -2.8);       // Brandt goal-side
+    place(state, 8, 688, 402, 2.9);         // Sarr pressing Marek
+    place(state, 9, 480, 300, 0.7);
+    state.players[3].stamina = 0.7;
+    state.players[4].stamina = 0.78;
+    state.players[8].stamina = 0.64;
+    state.players[6].stamina = 0.82;
     state.ball.owner = -1;
-    state.players[5].x = 1168; state.players[5].y = 420;
-    state.players[5].vx = -90; state.players[5].vy = -140;
-    state.players[4].vx = 150; state.players[4].vy = 20;
-    state.players[4].stride = 1.2;
-    state.players[6].vx = -120; state.players[6].vy = 60;
-    state.players[6].stride = 2.4;
-    state.players[3].vx = 110; state.players[3].vy = -30;
-    state.players[3].stride = 0.6;
+    state.ball.lastTouch = 0;
+    state.ball.lastKicker = 3;
+    state.ball.intended = 4;
+    state.ball.through = true;
+    state.ball.leadX = 935;
+    state.ball.leadY = 298;
+    state.ball.shot = false;
+    state.ball.x = 762;
+    state.ball.y = 368;
+    state.ball.vx = 455;
+    state.ball.vy = -105;
+    state.controlled = 4;
+    settle(2);
+    pin(state, 3, 620, 440, 60, -14, 1.0);
+    pin(state, 4, 855, 322, 205, -42, 2.4);
+    state.players[4].sprint = true;
+    pin(state, 8, 688, 402, -150, 30, 0.6);
+    state.players[8].pressing = true;
+    pin(state, 6, 975, 300, -60, 35, 1.8);
+    pin(state, 7, 1005, 500, -45, -30, 2.9);
+    pin(state, 1, 300, 250, 30, 12, 0.5);
+    pin(state, 2, 320, 545, 38, -15, 2.1);
+    pin(state, 9, 480, 300, -55, 25, 1.2);
+    state.ball.owner = -1;
+    state.ball.intended = 4;
+    state.ball.through = true;
+    state.ball.leadX = 935;
+    state.ball.leadY = 298;
+    state.ball.x = 762;
+    state.ball.y = 368;
+    state.ball.vx = 455;
+    state.ball.vy = -105;
+    state.ball.spin = 1.4;
+    state.controlled = 4;
   }
 
   function stageGoal() {
@@ -168,23 +259,30 @@
       { t: '64:10', text: 'Save — F. Lindt' },
       { t: '69:06', text: 'GOAL — T. Alda (Harbour) 3-1' }
     ];
-    place(state, 0, 92, 398, 0);
-    place(state, 1, 430, 300, 0.3);
-    place(state, 2, 450, 500, -0.3);
-    place(state, 3, 902, 378, 0.2);
-    place(state, 4, 986, 432, -0.1);
-    place(state, 5, 1188, 452, Math.PI);
-    place(state, 6, 1020, 360, 2.9);
-    place(state, 7, 1036, 486, -2.9);
-    place(state, 8, 760, 470, 0.4);
-    place(state, 9, 560, 330, 0.8);
-    state.ball.x = 1226; state.ball.y = 424;
-    state.ball.vx = 26; state.ball.vy = 4;
+    place(state, 0, 95, 398, 0);
+    place(state, 1, 430, 280, 0.3);
+    place(state, 2, 450, 520, -0.3);
+    place(state, 3, 905, 350, 0.2);
+    place(state, 4, 995, 445, -0.1);        // Alda, the scorer, arms up
+    place(state, 5, 1175, 465, Math.PI);
+    place(state, 6, 1035, 330, 2.9);
+    place(state, 7, 1050, 510, -2.9);
+    place(state, 8, 740, 480, 0.4);
+    place(state, 9, 545, 315, 0.8);
+    state.ball.x = 1228; state.ball.y = 402;
+    state.ball.vx = 22; state.ball.vy = 3;
     state.ball.lastTouch = 0;
     state.ball.lastKicker = 4;
     L.celebrate(state, 0, state.players[4]);
-    settle(16); // net still rippling, confetti near its peak
-    state.players[5].vx = -80; state.players[5].vy = -130; // keeper still airborne
+    settle(14); // net still rippling, confetti near its peak
+    pin(state, 4, 995, 445, 0, 0, 0);
+    state.players[4].celebrate = 2.0;
+    state.players[4].face = -0.4;
+    pin(state, 3, 905, 350, 30, 10, 1.0);
+    state.players[3].celebrate = 1.8;
+    state.players[5].vx = -95; state.players[5].vy = -150; // keeper still airborne
+    state.ball.x = 1228; state.ball.y = 402;
+    state.ball.vx = 22; state.ball.vy = 3;
   }
 
   function stageFulltime() {
@@ -192,8 +290,8 @@
     state.phase = 'play';
     state.score = [3, 2];
     state.half = 2;
-    state.stats.shots = [9, 7];
-    state.stats.poss = [96.4, 83.6];
+    state.stats.shots = [11, 8];
+    state.stats.poss = [97.2, 82.8];
     state.scorers = [
       { team: 0, name: 'J. Marek', clock: '22:41' },
       { team: 1, name: 'N. Okafor', clock: '30:47' },
@@ -204,15 +302,28 @@
     state.log = [
       { t: '76:19', text: 'GOAL — P. Sarr (Ember) 3-2' },
       { t: '84:03', text: 'Save — S. Ivers' },
-      { t: '89:12', text: 'Throw-in — Harbour' }
+      { t: '89:12', text: 'Slide tackle — R. Costa wins it clean' }
     ];
+    place(state, 0, 110, 398, 0);
+    place(state, 1, 260, 250, 0.4);
+    place(state, 2, 300, 540, -0.4);
+    place(state, 3, 560, 320, 0.2);
+    place(state, 4, 640, 470, -0.2);
+    place(state, 5, 1170, 398, Math.PI);
+    place(state, 6, 1020, 270, 2.8);
+    place(state, 7, 1040, 525, -2.8);
+    place(state, 8, 790, 400, 0.5);
+    place(state, 9, 480, 520, 0.9);
     state.clock = 179.97;
     settle(3); // crosses full time through the real transition
     settle(26);
+    pin(state, 4, 640, 470, 0, 0, 0);
+    state.players[4].celebrate = 1.6;
+    state.players[3].celebrate = 1.4;
   }
 
   function stageShot(name) {
-    if (name === 'kickoff') stageKickoff();
+    if (name === 'buildup') stageBuildup();
     else if (name === 'match') stageMatch();
     else if (name === 'goal') stageGoal();
     else if (name === 'fulltime') stageFulltime();

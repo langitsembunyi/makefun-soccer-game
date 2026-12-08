@@ -36,7 +36,9 @@
           x: a.x, y: a.y, vx: 0, vy: 0, face: t === 0 ? 0 : Math.PI,
           tx: a.x, ty: a.y, sprint: false,
           stamina: 1, stun: 0, tackleCd: 0, decideT: 0,
-          stride: 0, homeX: a.x, homeY: a.y, celebrate: 0
+          stride: 0, homeX: a.x, homeY: a.y, celebrate: 0,
+          skin: info.skin, hair: info.hair,
+          slideT: 0, slideCd: 0, slideX: 1, slideY: 0, slideHit: false
         });
       }
     }
@@ -54,7 +56,7 @@
       clock: 0,
       half: 1,
       score: [0, 0],
-      ball: { x: CX, y: CY, vx: 0, vy: 0, owner: -1, lastTouch: 0, lastKicker: -1, shot: false, intended: -1, spin: 0, through: false, leadX: 0, leadY: 0 },
+      ball: { x: CX, y: CY, vx: 0, vy: 0, owner: -1, lastTouch: 0, lastKicker: -1, shot: false, intended: -1, spin: 0, through: false, leadX: 0, leadY: 0, rise: 0 },
       players: makePlayers(),
       controlled: 3,
       charge: 0,
@@ -102,7 +104,7 @@
       p.x = a.x; p.y = a.y; p.vx = 0; p.vy = 0;
       p.tx = a.x; p.ty = a.y; p.sprint = false;
       p.face = p.team === 0 ? 0 : Math.PI;
-      p.stun = 0; p.tackleCd = 0; p.celebrate = 0;
+      p.stun = 0; p.tackleCd = 0; p.celebrate = 0; p.slideT = 0; p.slideCd = 0; p.slideHit = false;
     }
     // Kicking team's forward and midfielder step to the centre spot.
     var fw = state.players[kickoffTeam * 5 + 4];
@@ -206,6 +208,11 @@
     state.ball.vx = 0; state.ball.vy = 0;
     state.ball.x = x; state.ball.y = y;
     state.charge = 0; state.charging = false;
+    // Play is stopped: everyone resets for the restart.
+    for (var ri = 0; ri < state.players.length; ri++) {
+      state.players[ri].stun = 0;
+      state.players[ri].slideT = 0;
+    }
     if (kind === 'throw') {
       logEvent(state, 'Throw-in — ' + C.TEAMS[team].name);
     } else if (kind === 'corner') {
@@ -213,6 +220,10 @@
       setBanner(state, 'CORNER', C.TEAMS[team].full, 0.9);
     } else if (kind === 'goalkick') {
       logEvent(state, 'Goal kick — ' + C.TEAMS[team].name);
+    } else if (kind === 'freekick') {
+      logEvent(state, 'Free kick — ' + C.TEAMS[team].name);
+      setBanner(state, 'FREE KICK', C.TEAMS[team].full, 1.1);
+      emit(state, 'foul', 1);
     }
   }
 
@@ -238,6 +249,7 @@
     state.ball.lockIndex = player.index;
     state.ball.lockT = 0.3;
     state.ball.shot = !!isShot;
+    state.ball.rise = 0;
     state.ball.intended = -1;
     state.ball.through = false;
     player.face = Math.atan2(dy, dx);
@@ -311,7 +323,68 @@
     var gx = goalX(player.team);
     var speed = C.SHOT_MIN + (C.SHOT_MAX - C.SHOT_MIN) * clamp(power01, 0, 1);
     kickBall(state, player, gx, aimY, speed, true);
+    state.ball.rise = 0.35 + clamp(power01, 0, 1) * 0.65; // a struck shot climbs
     state.stats.shots[player.team]++;
+  }
+
+  // Slide tackle: a committed lunge along the ground. The boot reaching
+  // the ball first wins it cleanly; body contact first is a foul and a
+  // free kick. Costs stamina, ends with the tackler grounded in recovery.
+  function slideTackle(state, p) {
+    var ball = state.ball;
+    if (p.slideT > 0 || p.slideCd > 0 || p.stun > 0) return false;
+    if (ball.owner < 0) return false;
+    var carrier = state.players[ball.owner];
+    if (carrier.team === p.team) return false;
+    var tx = carrier.x + carrier.vx * 0.15, ty = carrier.y + carrier.vy * 0.15;
+    var d = dist(p.x, p.y, tx, ty) || 1;
+    p.slideX = (tx - p.x) / d;
+    p.slideY = (ty - p.y) / d;
+    p.face = Math.atan2(p.slideY, p.slideX);
+    p.slideT = C.SLIDE_TIME;
+    p.slideCd = C.SLIDE_COOLDOWN;
+    p.slideHit = false;
+    p.stamina = Math.max(0, p.stamina - C.SLIDE_STAMINA);
+    emit(state, 'slide', 0.4);
+    return true;
+  }
+
+  function startFreeKick(state, team, x, y) {
+    startRestart(state, 'freekick', team,
+      clamp(x, P.x + 26, P.x + P.w - 26), clamp(y, P.y + 20, P.y + P.h - 20));
+  }
+
+  // Contact resolution while a slide is travelling: boot to ball wins it,
+  // body to man first concedes the free kick.
+  function resolveSlideContact(state, p) {
+    var ball = state.ball;
+    if (ball.owner < 0) return;
+    var carrier = state.players[ball.owner];
+    if (carrier.team === p.team) return;
+    var footX = p.x + p.slideX * 16, footY = p.y + p.slideY * 16;
+    var ballD = dist(footX, footY, ball.x, ball.y);
+    var manD = dist(p.x, p.y, carrier.x, carrier.y);
+    if (ballD <= C.SLIDE_REACH && ballD <= manD + 6) {
+      ball.vx = p.slideX * 250 + carrier.vx * 0.2;
+      ball.vy = p.slideY * 250 + carrier.vy * 0.2;
+      ball.owner = -1;
+      ball.shot = false;
+      ball.intended = -1;
+      ball.through = false;
+      ball.lastTouch = p.team;
+      carrier.stun = 0.45;
+      p.slideHit = true;
+      p.slideT = Math.min(p.slideT, 0.1);
+      logEvent(state, 'Slide tackle — ' + p.name + ' wins it clean');
+      emit(state, 'tackle', 0.7);
+    } else if (manD <= C.SLIDE_MAN_R) {
+      p.slideHit = true;
+      p.slideT = 0;
+      p.stun = 0.85;
+      carrier.stun = 0.3;
+      logEvent(state, 'Foul — ' + p.name + ' slides through ' + carrier.name);
+      startFreeKick(state, carrier.team, carrier.x, carrier.y);
+    }
   }
 
   function executeRestart(state) {
@@ -335,6 +408,23 @@
       var spotY = CY + state.rng.range(-46, 46);
       kickBall(state, taker2, spotX, spotY, 390, false);
       state.ball.intended = -1;
+    } else if (r.kind === 'freekick') {
+      var fkTaker = nearestOutfielder(state, r.team, r.x, r.y, -1);
+      fkTaker.x = r.x; fkTaker.y = r.y;
+      state.ball.x = r.x; state.ball.y = r.y;
+      state.ball.owner = fkTaker.index;
+      state.ball.lastTouch = r.team;
+      var fkGoalX = goalX(r.team);
+      if (Math.abs(fkGoalX - r.x) < 340) {
+        var fkGk = state.players[(1 - r.team) * 5];
+        var fkAim = clamp(CY + (fkGk.y < CY ? 34 : -34) + state.rng.range(-10, 10), MOUTH_TOP + 8, MOUTH_BOT - 8);
+        shoot(state, fkTaker, fkAim, 0.72);
+        logEvent(state, 'Free kick — ' + fkTaker.name + ' goes for goal');
+      } else {
+        var fkMate = bestPassTarget(state, fkTaker, C.TEAMS[r.team].dir, 0);
+        if (fkMate) passTo(state, fkTaker, fkMate);
+        logEvent(state, 'Free kick taken — ' + fkTaker.name);
+      }
     } else if (r.kind === 'goalkick') {
       var gk = state.players[r.team * 5];
       state.ball.x = gk.x; state.ball.y = gk.y;
@@ -361,6 +451,23 @@
   }
 
   function movePlayer(state, p, dt) {
+    if (p.slideCd > 0) p.slideCd -= dt;
+    if (p.slideT > 0) {
+      // Sliding: momentum carries the lunge, steering is gone, and the
+      // tackler ends grounded for the recovery beat.
+      p.slideT -= dt;
+      var slideSpeed = C.SLIDE_SPEED * (0.5 + 0.5 * Math.max(0, p.slideT) / C.SLIDE_TIME);
+      p.vx = p.slideX * slideSpeed;
+      p.vy = p.slideY * slideSpeed;
+      p.x = clamp(p.x + p.vx * dt, P.x - 26, P.x + P.w + 26);
+      p.y = clamp(p.y + p.vy * dt, P.y - 14, P.y + P.h + 14);
+      p.stride += dt * slideSpeed * 0.05;
+      if (!p.slideHit) resolveSlideContact(state, p);
+      if (p.slideT <= 0 && state.phase === 'play') p.stun = Math.max(p.stun, C.SLIDE_RECOVERY);
+      if (p.tackleCd > 0) p.tackleCd -= dt;
+      if (p.celebrate > 0) p.celebrate -= dt;
+      return;
+    }
     var dx = p.tx - p.x, dy = p.ty - p.y;
     var d = len(dx, dy);
     var speed = C.PLAYER_SPEED;
@@ -415,7 +522,7 @@
 
   function tryTackle(state, tackler) {
     var ball = state.ball;
-    if (ball.owner < 0 || tackler.tackleCd > 0 || tackler.stun > 0) return;
+    if (ball.owner < 0 || tackler.tackleCd > 0 || tackler.stun > 0 || tackler.slideT > 0) return;
     var carrier = state.players[ball.owner];
     if (carrier.team === tackler.team) return;
     var d = dist(tackler.x, tackler.y, carrier.x, carrier.y);
@@ -447,6 +554,7 @@
     if (ball.owner >= 0) {
       var owner = state.players[ball.owner];
       var off = C.PLAYER_R + C.BALL_R - 1 + (owner.sprint ? 5 : 0);
+      ball.rise = 0;
       ball.x = owner.x + Math.cos(owner.face) * off;
       ball.y = owner.y + Math.sin(owner.face) * off;
       ball.vx = owner.vx;
@@ -469,6 +577,7 @@
       ball.vx *= ns / speed;
       ball.vy *= ns / speed;
       ball.spin += ns * dt * 0.05;
+      if (ball.rise > 0) ball.rise = Math.max(0, ball.rise - dt * 1.15);
       if (ns < 160) ball.shot = false;
     }
 
@@ -621,8 +730,9 @@
     } else {
       state.charging = false;
       state.charge = 0;
+      if (input.slidePressed) slideTackle(state, me);
       // Running into the carrier tackles him.
-      tryTackle(state, me);
+      if (me.slideT <= 0) tryTackle(state, me);
     }
   }
 
@@ -685,14 +795,39 @@
       return;
     }
     if (state.phase === 'restart') {
+      var isFk = state.restart && state.restart.kind === 'freekick';
+      var wall = [];
+      var fkTakerP = null;
+      if (isFk) {
+        var fkTeam = state.restart.team;
+        fkTakerP = nearestOutfielder(state, fkTeam, state.ball.x, state.ball.y, -1);
+        var defenders = state.players.filter(function (q) { return q.team !== fkTeam && q.role !== 'GK'; });
+        defenders.sort(function (u, v) { return dist(u.x, u.y, state.ball.x, state.ball.y) - dist(v.x, v.y, state.ball.x, state.ball.y); });
+        wall = defenders.slice(0, 2);
+      }
       for (i = 0; i < state.players.length; i++) {
         p = state.players[i];
         var a = anchorFor(p.team, p.slot);
         p.tx = a.x + (state.ball.x - CX) * 0.15;
         p.ty = a.y + (state.ball.y - CY) * 0.1;
+        if (isFk && p === fkTakerP) {
+          var fkDir = C.TEAMS[state.restart.team].dir;
+          p.tx = state.ball.x - fkDir * 20;
+          p.ty = state.ball.y;
+          p.face = fkDir > 0 ? 0 : Math.PI;
+        } else if (isFk && wall.indexOf(p) >= 0) {
+          // A two-man wall stands between the ball and the goal it defends.
+          var wGoalX = ownGoalX(p.team);
+          var wdx = wGoalX - state.ball.x, wdy = CY - state.ball.y;
+          var wd = len(wdx, wdy) || 1;
+          var side = wall.indexOf(p) === 0 ? -15 : 15;
+          p.tx = state.ball.x + (wdx / wd) * 58 + (-wdy / wd) * side;
+          p.ty = state.ball.y + (wdy / wd) * 58 + (wdx / wd) * side;
+          p.face = Math.atan2(state.ball.y - p.y, state.ball.x - p.x);
+        }
         movePlayer(state, p, dt);
       }
-      if (state.phaseT >= 0.9) executeRestart(state);
+      if (state.phaseT >= (isFk ? 1.15 : 0.9)) executeRestart(state);
       return;
     }
     if (state.phase === 'halftime') {
@@ -753,6 +888,9 @@
     bestPassTarget: bestPassTarget,
     passTo: passTo,
     throughBall: throughBall,
+    slideTackle: slideTackle,
+    startFreeKick: startFreeKick,
+    tryTackle: tryTackle,
     shoot: shoot,
     kickBall: kickBall,
     logEvent: logEvent,
