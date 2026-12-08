@@ -54,7 +54,7 @@
       clock: 0,
       half: 1,
       score: [0, 0],
-      ball: { x: CX, y: CY, vx: 0, vy: 0, owner: -1, lastTouch: 0, lastKicker: -1, shot: false, intended: -1, spin: 0 },
+      ball: { x: CX, y: CY, vx: 0, vy: 0, owner: -1, lastTouch: 0, lastKicker: -1, shot: false, intended: -1, spin: 0, through: false, leadX: 0, leadY: 0 },
       players: makePlayers(),
       controlled: 3,
       charge: 0,
@@ -239,6 +239,7 @@
     state.ball.lockT = 0.3;
     state.ball.shot = !!isShot;
     state.ball.intended = -1;
+    state.ball.through = false;
     player.face = Math.atan2(dy, dx);
     emit(state, 'kick', clamp(speed / C.SHOT_MAX, 0.15, 1));
   }
@@ -274,6 +275,36 @@
       if (score > bestScore) { bestScore = score; best = mate; }
     }
     return best;
+  }
+
+  // Through-ball: split the defence by playing the most-forward teammate
+  // into space ahead of him, rather than to his feet. Falls back to a
+  // normal pass when nobody is ahead of the carrier.
+  function throughBall(state, player) {
+    var dir = C.TEAMS[player.team].dir;
+    var best = null, bestFwd = -Infinity;
+    for (var i = 0; i < state.players.length; i++) {
+      var mate = state.players[i];
+      if (mate.team !== player.team || mate.index === player.index || mate.role === 'GK') continue;
+      var fwd = (mate.x - player.x) * dir;
+      if (fwd > bestFwd) { bestFwd = fwd; best = mate; }
+    }
+    if (!best || bestFwd < 10) {
+      var fallback = bestPassTarget(state, player, dir, 0);
+      if (fallback) { passTo(state, player, fallback); return true; }
+      return false;
+    }
+    var leadX = clamp(best.x + dir * 90, P.x + 14, P.x + P.w - 14);
+    var leadY = clamp(best.y + best.vy * 0.35, P.y + 14, P.y + P.h - 14);
+    var d = dist(state.ball.x, state.ball.y, leadX, leadY);
+    var speed = C.PASS_SPEED * clamp(0.95 + d / 900, 0.95, 1.4);
+    kickBall(state, player, leadX, leadY, speed, false);
+    state.ball.intended = best.index;
+    state.ball.through = true;
+    state.ball.leadX = leadX;
+    state.ball.leadY = leadY;
+    logEvent(state, 'Through ball — ' + player.name + ' finds ' + best.name);
+    return true;
   }
 
   function shoot(state, player, aimY, power01) {
@@ -500,6 +531,7 @@
         ball.lastTouch = p.team;
         ball.shot = false;
         ball.intended = -1;
+        ball.through = false;
         ball.vx = 0; ball.vy = 0;
         if (p.role === 'GK') {
           state.gkHold = 1.1;
@@ -573,6 +605,7 @@
         var target = bestPassTarget(state, me, dirX, dirY);
         if (target) passTo(state, me, target);
       }
+      if (input.throughPressed) throughBall(state, me);
       if (input.shootPressed) { state.charging = true; state.charge = 0; }
       if (state.charging) {
         state.charge = clamp(state.charge + (1 / 60) / C.CHARGE_SECONDS, 0, 1);
@@ -719,6 +752,7 @@
     anchorFor: anchorFor,
     bestPassTarget: bestPassTarget,
     passTo: passTo,
+    throughBall: throughBall,
     shoot: shoot,
     kickBall: kickBall,
     logEvent: logEvent,

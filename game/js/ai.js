@@ -197,7 +197,11 @@
       var d = dist(q.x, q.y, ball.x, ball.y);
       if (d < bestD) { bestD = d; myTeamNearest = q; }
     }
-    if (ball.intended === p.index || myTeamNearest === p) {
+    if (ball.intended === p.index && ball.through) {
+      // A through-ball is run onto: sprint to the lead point, not the ball.
+      p.tx = ball.leadX; p.ty = ball.leadY;
+      p.sprint = true;
+    } else if (ball.intended === p.index || myTeamNearest === p) {
       var ip = interceptPoint(state, p);
       p.tx = ip.x; p.ty = ip.y;
       p.sprint = bestD > 70;

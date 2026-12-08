@@ -8,10 +8,11 @@ An entry for the [make.fun soccer game bounty](https://make.fun/bounty/best-socc
 
 FLOODLIGHT FIVE is a 5v5 arcade soccer game played under the lights at a
 small harbour ground. You lead Harbour City (blue) against Ember United
-(red) over two halves: dribble, pass, sprint, tackle, and shoot with a
-charged shot. The match keeps a real scoreboard and clock, a running match
-log, throw-ins, corners, goal kicks, goalkeepers who dive, and a full-time
-result with scorers and match stats.
+(red) over two halves: dribble, pass, split the defence with through-balls,
+sprint, tackle, and shoot with a charged shot. The match keeps a real
+scoreboard and clock, a running match log, a mini radar, throw-ins,
+corners, goal kicks, goalkeepers who dive at full stretch, and a full-time
+result with scorers, match stats, and a man of the match.
 
 ## How to play
 
@@ -19,6 +20,8 @@ result with scorers and match stats.
   the ball; the ring marks him)
 - Sprint: hold Shift (watch the stamina bar)
 - Pass: X — plays the ball to the best-placed teammate
+- Through-ball: C — splits the defence, playing the furthest teammate into
+  space ahead of him
 - Shoot: Space — tap for a quick shot, hold to charge power, release to fire
 - Pause: P or Esc · Mute: M · Rematch: Enter on the full-time screen
 

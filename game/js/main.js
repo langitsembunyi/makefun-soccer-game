@@ -89,38 +89,65 @@
   }
 
   function stageMatch() {
+    // Cover frame: a late Harbour attack, the shot already flying toward
+    // the top corner and the Ember keeper at full stretch.
     L.startMatch(state);
     state.phase = 'play';
     state.banner = { title: '', sub: '', t: 0, dur: 0 };
     state.score = [2, 1];
-    state.clock = 134.8;
+    state.clock = 168.4; // 84:12 on the match clock
     state.half = 2;
-    state.stats.shots = [7, 5];
-    state.stats.poss = [71.2, 63.6];
-    state.log = [
-      { t: '58:02', text: 'GOAL — T. Alda (Harbour) 2-1' },
-      { t: '61:37', text: 'Corner — Ember' },
-      { t: '64:10', text: 'Save — F. Lindt' }
+    state.stats.shots = [9, 6];
+    state.stats.poss = [88.4, 79.6];
+    state.scorers = [
+      { team: 0, name: 'J. Marek', clock: '22:41' },
+      { team: 1, name: 'N. Okafor', clock: '30:47' },
+      { team: 0, name: 'T. Alda', clock: '78:41' }
     ];
-    place(state, 0, 92, 398, 0);            // Harbour GK
-    place(state, 1, 300, 298, 0.4);         // Costa
-    place(state, 2, 322, 502, -0.4);        // Venn
-    place(state, 3, 766, 348, 0.2);         // Marek supporting
-    place(state, 4, 884, 438, -0.04);       // Alda on the ball
-    place(state, 5, 1194, 414, Math.PI);    // Ember GK
-    place(state, 6, 950, 384, 2.7);         // Kova closing
-    place(state, 7, 974, 480, -2.8);        // Brandt closing
-    place(state, 8, 702, 472, 0.5);         // Sarr
-    place(state, 9, 518, 328, 0.9);         // Okafor
-    state.ball.owner = 4;
+    state.log = [
+      { t: '78:41', text: 'GOAL — T. Alda (Harbour) 2-1' },
+      { t: '81:05', text: 'Save — F. Lindt' },
+      { t: '83:37', text: 'Shot blocked — D. Kova' }
+    ];
+    place(state, 0, 92, 398, 0);            // Ivers, Harbour GK
+    place(state, 1, 330, 300, 0.4);         // Costa
+    place(state, 2, 350, 500, -0.4);        // Venn
+    place(state, 3, 930, 380, 0.1);         // Marek arriving late
+    place(state, 4, 1015, 452, -0.18);      // Alda, just struck it
+    place(state, 5, 1168, 420, Math.PI);    // Lindt, Ember GK
+    place(state, 6, 1040, 372, 2.8);        // Kova lunging across
+    place(state, 7, 1085, 500, -2.7);       // Brandt recovering
+    place(state, 8, 760, 470, 0.4);         // Sarr
+    place(state, 9, 540, 330, 0.8);         // Okafor
+    state.players[4].stamina = 0.58;
+    state.players[6].stamina = 0.64;
+    state.players[3].stamina = 0.72;
+    state.players[7].stamina = 0.81;
+    state.players[8].stamina = 0.77;
+    state.ball.owner = -1;
     state.ball.lastTouch = 0;
     state.ball.lastKicker = 4;
-    state.ball.x = 901; state.ball.y = 440;
+    state.ball.intended = -1;
+    state.ball.shot = true;
+    state.ball.x = 1085; state.ball.y = 433;
+    state.ball.vx = 680; state.ball.vy = -300;
     state.controlled = 4;
-    state.charging = true;
-    state.charge = 0.62;
+    state.charging = false;
+    state.charge = 0;
     settle(2);
-    state.charge = 0.66;
+    // Re-pin the frozen instant: ball in flight, keeper diving, legs running.
+    state.ball.x = 1085; state.ball.y = 433;
+    state.ball.vx = 680; state.ball.vy = -300;
+    state.ball.shot = true;
+    state.ball.owner = -1;
+    state.players[5].x = 1168; state.players[5].y = 420;
+    state.players[5].vx = -90; state.players[5].vy = -140;
+    state.players[4].vx = 150; state.players[4].vy = 20;
+    state.players[4].stride = 1.2;
+    state.players[6].vx = -120; state.players[6].vy = 60;
+    state.players[6].stride = 2.4;
+    state.players[3].vx = 110; state.players[3].vy = -30;
+    state.players[3].stride = 0.6;
   }
 
   function stageGoal() {
@@ -151,12 +178,13 @@
     place(state, 7, 1036, 486, -2.9);
     place(state, 8, 760, 470, 0.4);
     place(state, 9, 560, 330, 0.8);
-    state.ball.x = 1221; state.ball.y = 424;
+    state.ball.x = 1226; state.ball.y = 424;
     state.ball.vx = 26; state.ball.vy = 4;
     state.ball.lastTouch = 0;
     state.ball.lastKicker = 4;
     L.celebrate(state, 0, state.players[4]);
-    settle(42);
+    settle(16); // net still rippling, confetti near its peak
+    state.players[5].vx = -80; state.players[5].vy = -130; // keeper still airborne
   }
 
   function stageFulltime() {

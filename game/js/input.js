@@ -5,7 +5,7 @@
   var FF = g.FF = g.FF || {};
 
   var keys = {};
-  var edges = { pass: false, shootPressed: false, shootReleased: false, pause: false, mute: false, confirm: false, title: false, digit: -1 };
+  var edges = { pass: false, through: false, shootPressed: false, shootReleased: false, pause: false, mute: false, confirm: false, title: false, digit: -1 };
   var clicks = [];
 
   function isDown(code) { return !!keys[code]; }
@@ -17,6 +17,7 @@
     }
     if (!keys[code]) {
       if (code === 'KeyX' || code === 'KeyJ') edges.pass = true;
+      if (code === 'KeyC' || code === 'KeyL') edges.through = true;
       if (code === 'Space' || code === 'KeyK') edges.shootPressed = true;
       if (code === 'KeyP' || code === 'Escape') edges.pause = true;
       if (code === 'KeyM') edges.mute = true;
@@ -59,6 +60,7 @@
       my: my,
       sprint: isDown('ShiftLeft') || isDown('ShiftRight'),
       passPressed: edges.pass,
+      throughPressed: edges.through,
       shootPressed: edges.shootPressed,
       shootReleased: edges.shootReleased,
       shootHeld: isDown('Space') || isDown('KeyK')
@@ -67,6 +69,7 @@
 
   function consumeEdges() {
     edges.pass = false;
+    edges.through = false;
     edges.shootPressed = false;
     edges.shootReleased = false;
   }
